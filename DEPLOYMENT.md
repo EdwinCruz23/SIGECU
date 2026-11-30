@@ -4,7 +4,7 @@
 
 - Vercel detecta la aplicación Flask desde `app.py`.
 - `.python-version` fija Python 3.12. Las dependencias se declaran de forma coincidente en `requirements.txt` y `pyproject.toml`.
-- El comando de build copia `static/` a `public/static/`, que Vercel sirve como contenido estático.
+- El comando de build sincroniza `static/` con `public/static/`, que Vercel sirve como contenido estático. Incluye y sube también `public/static/` a GitHub.
 - No subas `.env` ni pongas contraseñas en el código. `.gitignore` excluye los archivos locales de entorno.
 
 ## 1. Preparar Supabase
@@ -34,7 +34,7 @@
 
 1. Crea un repositorio privado y agrega la carpeta del proyecto.
 2. Comprueba que `.env` no esté seleccionado para subir. Sube `.env.example`, no el archivo `.env`.
-3. Incluye los archivos de la aplicación, `static/`, `templates/`, `requirements.txt`, `.python-version`, `pyproject.toml` y `build.py`.
+3. Incluye los archivos de la aplicación, `static/`, `public/static/`, `templates/`, `requirements.txt`, `.python-version`, `pyproject.toml` y `build.py`.
 
 ## 3. Configurar Vercel
 

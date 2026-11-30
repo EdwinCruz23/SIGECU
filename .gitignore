@@ -7,4 +7,3 @@ __pycache__/
 *.py[cod]
 .vercel/
 .pytest_cache/
-public/static/
