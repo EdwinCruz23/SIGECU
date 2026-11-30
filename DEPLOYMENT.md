@@ -3,7 +3,7 @@
 ## Preparación
 
 - Vercel detecta la aplicación Flask desde `app.py`.
-- `.python-version` fija Python 3.12, y `requirements.txt` instala las dependencias.
+- `.python-version` fija Python 3.12. Las dependencias se declaran de forma coincidente en `requirements.txt` y `pyproject.toml`.
 - El comando de build copia `static/` a `public/static/`, que Vercel sirve como contenido estático.
 - No subas `.env` ni pongas contraseñas en el código. `.gitignore` excluye los archivos locales de entorno.
 
