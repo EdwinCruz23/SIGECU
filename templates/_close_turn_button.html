@@ -1,0 +1,34 @@
+{% if session.get('turno_id') %}
+<div class="dashboard-top-actions">
+    <button class="btn-close-shift" type="button" id="open-close-turn-dialog" aria-haspopup="dialog">
+        Cerrar turno
+    </button>
+</div>
+<dialog class="confirmation-dialog" id="close-turn-dialog" aria-labelledby="close-turn-title" aria-describedby="close-turn-description">
+    <div class="confirmation-dialog-content">
+        <span class="confirmation-dialog-icon" aria-hidden="true">!</span>
+        <p class="dashboard-eyebrow">CONFIRMACIÓN</p>
+        <h2 id="close-turn-title">¿Cerrar turno?</h2>
+        <p id="close-turn-description">Se registrará el cierre del turno actual. ¿Deseas continuar?</p>
+        <div class="confirmation-dialog-actions">
+            <button class="btn-cancel" type="button" id="cancel-close-turn" autofocus>Cancelar</button>
+            <form action="{{ url_for('cerrar_turno') }}" method="POST">
+                <button class="btn-confirm-danger" type="submit">Sí, cerrar turno</button>
+            </form>
+        </div>
+    </div>
+</dialog>
+<script>
+    const closeTurnDialog = document.getElementById('close-turn-dialog');
+    const openCloseTurnDialog = document.getElementById('open-close-turn-dialog');
+    const cancelCloseTurn = document.getElementById('cancel-close-turn');
+
+    openCloseTurnDialog.addEventListener('click', () => closeTurnDialog.showModal());
+    cancelCloseTurn.addEventListener('click', () => closeTurnDialog.close());
+    closeTurnDialog.addEventListener('click', (event) => {
+        if (event.target === closeTurnDialog) {
+            closeTurnDialog.close();
+        }
+    });
+</script>
+{% endif %}

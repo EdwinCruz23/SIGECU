@@ -1,0 +1,63 @@
+<div class="sidebar-brand">
+    <button
+        class="sidebar-brand-trigger"
+        type="button"
+        aria-label="Acerca de SIGECU"
+        aria-expanded="false"
+        aria-controls="sigecu-brand-panel"
+    >
+        <img src="{{ url_for('static', filename='images/sigecu-brand.png') }}" alt="" aria-hidden="true">
+        <span>SIGECU</span>
+    </button>
+    <div
+        class="sidebar-brand-popover"
+        id="sigecu-brand-panel"
+        role="dialog"
+        aria-labelledby="sigecu-brand-title"
+        hidden
+    >
+        <button class="sidebar-brand-close" type="button" aria-label="Cerrar información de SIGECU">&times;</button>
+        <img
+            class="sidebar-brand-large"
+            src="{{ url_for('static', filename='images/sigecu-brand.png') }}"
+            alt="Ilustración de un tazón de ensalada"
+        >
+        <p class="sidebar-brand-kicker">Sistema de Control de Comedor</p>
+        <h2 id="sigecu-brand-title">SIGECU</h2>
+        <p class="sidebar-brand-description">Gestión de turnos, alumnos y platillos en un solo lugar.</p>
+    </div>
+</div>
+<script>
+    document.querySelectorAll('.sidebar-brand').forEach((brand) => {
+        const trigger = brand.querySelector('.sidebar-brand-trigger');
+        const panel = brand.querySelector('.sidebar-brand-popover');
+        const closeButton = brand.querySelector('.sidebar-brand-close');
+
+        const setOpen = (isOpen) => {
+            panel.hidden = !isOpen;
+            trigger.setAttribute('aria-expanded', String(isOpen));
+        };
+
+        trigger.addEventListener('click', () => {
+            setOpen(panel.hidden);
+        });
+
+        closeButton.addEventListener('click', () => {
+            setOpen(false);
+            trigger.focus();
+        });
+
+        document.addEventListener('click', (event) => {
+            if (!brand.contains(event.target)) {
+                setOpen(false);
+            }
+        });
+
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape' && !panel.hidden) {
+                setOpen(false);
+                trigger.focus();
+            }
+        });
+    });
+</script>

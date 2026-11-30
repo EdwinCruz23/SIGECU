@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>SIGECU - Administración de usuarios</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body>
+    <div class="layout-container">
+        <aside class="sidebar">
+            <div>
+                {% include '_sidebar_brand.html' %}
+                <div class="sidebar-user">
+                    👤 {{ session.get('usuario_nombre') }}<br>
+                    <small><b>Rol:</b> {{ session.get('usuario_rol') }}</small>
+                </div>
+                <ul class="sidebar-menu">
+                    <li><a href="{{ url_for('dashboard') }}">Dashboard</a></li>
+                    <li><a href="{{ url_for('alumnos') }}">Alumnos</a></li>
+                    <li><a href="{{ url_for('platillos') }}">Platillos</a></li>
+                    <li><a href="{{ url_for('turnos') }}">Turnos</a></li>
+                    <li class="active"><a href="{{ url_for('configuracion') }}">Usuarios</a></li>
+                    <li><a href="{{ url_for('reportes') }}">Reportes</a></li>
+                </ul>
+            </div>
+            <div class="logout-link">
+                <a class="logout-confirm-trigger" href="{{ url_for('logout') }}" aria-haspopup="dialog">🚪 Cerrar sesión</a>
+                {% include '_logout_confirmation.html' %}
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <header class="dashboard-heading">
+                <p class="dashboard-eyebrow">ADMINISTRACIÓN</p>
+                <h1>Usuarios del sistema</h1>
+                <p>Modifica los datos y permisos de las cuentas. La contraseña solo cambia si escribes una nueva.</p>
+            </header>
+            {% include '_close_turn_button.html' %}
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+              {% if messages %}
+                <div class="flash-messages" role="status">
+                  {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">{{ message }}</div>
+                  {% endfor %}
+                </div>
+              {% endif %}
+            {% endwith %}
+
+            <div class="tabla-container">
+                <table class="tabla-custom users-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Nombre</th>
+                            <th>Apellidos</th>
+                            <th>Correo</th>
+                            <th>Rol</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for u in usuarios %}
+                        <tr>
+                            <td>{{ u.id_usuario }}</td>
+                            <td>{{ u.nombre }}</td>
+                            <td>{{ u.apellido_paterno }} {{ u.apellido_materno or '' }}</td>
+                            <td>{{ u.correo }}</td>
+                            <td><span class="user-role-chip">{{ u.rol }}</span></td>
+                            <td class="user-actions">
+                                {% if u.id_usuario != session.get('usuario_id') %}
+                                <button
+                                    class="btn-table-edit"
+                                    type="button"
+                                    data-user-edit
+                                    data-edit-url="{{ url_for('editar_usuario', id_usuario=u.id_usuario) }}"
+                                    data-nombre="{{ u.nombre }}"
+                                    data-apellido-paterno="{{ u.apellido_paterno }}"
+                                    data-apellido-materno="{{ u.apellido_materno or '' }}"
+                                    data-correo="{{ u.correo }}"
+                                    data-rol="{{ 'admin' if u.rol|lower in ['admin', 'administrador'] else 'usuario' }}"
+                                    aria-label="Editar usuario {{ u.nombre }}"
+                                    aria-haspopup="dialog">
+                                    Editar
+                                </button>
+                                <button
+                                    class="btn-table-delete"
+                                    type="button"
+                                    data-delete-open
+                                    data-delete-url="{{ url_for('eliminar_usuario', id_usuario=u.id_usuario) }}"
+                                    data-delete-title="¿Eliminar la cuenta de {{ u.nombre }}?"
+                                    data-delete-description="Esta acción no se puede deshacer."
+                                    data-delete-label="Sí, eliminar usuario"
+                                    aria-haspopup="dialog">
+                                    Eliminar
+                                </button>
+                                {% else %}
+                                <span class="current-user-label">Tu cuenta</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="6" class="empty-users">No existen usuarios registrados en el sistema.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <section class="modal" id="modal-editar-usuario" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-editar-usuario" hidden>
+                <div class="modal-backdrop" data-modal-close></div>
+                <div class="modal-panel">
+                    <div class="section-heading">
+                        <div>
+                            <p class="dashboard-eyebrow">ADMINISTRACIÓN</p>
+                            <h2 id="titulo-modal-editar-usuario">Editar usuario</h2>
+                        </div>
+                        <button class="modal-close" type="button" data-modal-close aria-label="Cerrar ventana">&times;</button>
+                    </div>
+                    <p class="modal-description">Actualiza los datos y permisos de esta cuenta.</p>
+                    <form id="form-editar-usuario" method="POST" class="registration-form">
+                        <div class="form-grid">
+                            <label class="form-field">
+                                <span>Nombre</span>
+                                <input type="text" name="nombre" required>
+                            </label>
+                            <label class="form-field">
+                                <span>Apellido paterno</span>
+                                <input type="text" name="apellido_paterno" required>
+                            </label>
+                            <label class="form-field">
+                                <span>Apellido materno</span>
+                                <input type="text" name="apellido_materno" required>
+                            </label>
+                            <label class="form-field">
+                                <span>Correo</span>
+                                <input type="email" name="correo" required>
+                            </label>
+                            <label class="form-field">
+                                <span>Nueva contraseña (opcional)</span>
+                                <input type="password" name="password" minlength="8" autocomplete="new-password">
+                            </label>
+                            <label class="form-field">
+                                <span>Rol</span>
+                                <select name="rol" required>
+                                    <option value="usuario">Usuario</option>
+                                    <option value="admin">Administrador</option>
+                                </select>
+                            </label>
+                        </div>
+                        <div class="modal-actions">
+                            <button type="button" class="btn-cancel" data-modal-close>Cancelar</button>
+                            <button type="submit" class="btn-submit">Guardar cambios</button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+
+            <dialog class="confirmation-dialog" id="confirm-delete-dialog" aria-labelledby="confirm-delete-title" aria-describedby="confirm-delete-description">
+                <div class="confirmation-dialog-content">
+                    <span class="confirmation-dialog-icon" aria-hidden="true">!</span>
+                    <p class="dashboard-eyebrow">CONFIRMACIÓN</p>
+                    <h2 id="confirm-delete-title"></h2>
+                    <p id="confirm-delete-description"></p>
+                    <div class="confirmation-dialog-actions">
+                        <button class="btn-cancel" type="button" id="cancel-delete" autofocus>Cancelar</button>
+                        <form id="confirm-delete-form" method="POST">
+                            <button class="btn-confirm-danger" type="submit" id="confirm-delete-submit"></button>
+                        </form>
+                    </div>
+                </div>
+            </dialog>
+        </main>
+    </div>
+    <script>
+        const deleteDialog = document.getElementById('confirm-delete-dialog');
+        const deleteForm = document.getElementById('confirm-delete-form');
+        const deleteTitle = document.getElementById('confirm-delete-title');
+        const deleteDescription = document.getElementById('confirm-delete-description');
+        const deleteSubmit = document.getElementById('confirm-delete-submit');
+
+        document.querySelectorAll('[data-delete-open]').forEach((trigger) => {
+            trigger.addEventListener('click', () => {
+                deleteForm.action = trigger.dataset.deleteUrl;
+                deleteTitle.textContent = trigger.dataset.deleteTitle;
+                deleteDescription.textContent = trigger.dataset.deleteDescription;
+                deleteSubmit.textContent = trigger.dataset.deleteLabel;
+                deleteDialog.showModal();
+            });
+        });
+
+        document.getElementById('cancel-delete').addEventListener('click', () => deleteDialog.close());
+        deleteDialog.addEventListener('click', (event) => {
+            if (event.target === deleteDialog) {
+                deleteDialog.close();
+            }
+        });
+
+        const editUserModal = document.getElementById('modal-editar-usuario');
+        const editUserForm = document.getElementById('form-editar-usuario');
+        let lastEditUserTrigger = null;
+
+        document.querySelectorAll('[data-user-edit]').forEach((trigger) => {
+            trigger.addEventListener('click', () => {
+                lastEditUserTrigger = trigger;
+                editUserForm.action = trigger.dataset.editUrl;
+                editUserForm.elements.nombre.value = trigger.dataset.nombre;
+                editUserForm.elements.apellido_paterno.value = trigger.dataset.apellidoPaterno;
+                editUserForm.elements.apellido_materno.value = trigger.dataset.apellidoMaterno;
+                editUserForm.elements.correo.value = trigger.dataset.correo;
+                editUserForm.elements.password.value = '';
+                editUserForm.elements.rol.value = trigger.dataset.rol;
+                editUserModal.hidden = false;
+                document.body.classList.add('modal-open');
+                editUserForm.elements.nombre.focus();
+            });
+        });
+
+        editUserModal.querySelectorAll('[data-modal-close]').forEach((button) => {
+            button.addEventListener('click', () => {
+                editUserModal.hidden = true;
+                document.body.classList.remove('modal-open');
+                if (lastEditUserTrigger) {
+                    lastEditUserTrigger.focus();
+                }
+            });
+        });
+
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape' && !editUserModal.hidden) {
+                editUserModal.hidden = true;
+                document.body.classList.remove('modal-open');
+                if (lastEditUserTrigger) {
+                    lastEditUserTrigger.focus();
+                }
+            }
+        });
+    </script>
+</body>
+</html>

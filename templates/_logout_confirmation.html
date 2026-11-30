@@ -1,0 +1,70 @@
+<dialog class="confirmation-dialog confirmation-dialog-no-icon" id="logout-confirm-dialog" aria-labelledby="logout-confirm-title" aria-describedby="logout-confirm-description">
+    <div class="confirmation-dialog-content">
+        <h2 id="logout-confirm-title">¿Cerrar sesión?</h2>
+        <p id="logout-confirm-description">Tendrás que volver a iniciar sesión para acceder.</p>
+        <div class="confirmation-dialog-actions">
+            <button class="btn-cancel" type="button" id="cancel-logout" autofocus>Cancelar</button>
+            <form action="{{ url_for('logout') }}" method="GET">
+                <button class="btn-confirm-danger" type="submit">Sí, cerrar sesión</button>
+            </form>
+        </div>
+    </div>
+</dialog>
+<script>
+    const logoutDialog = document.getElementById('logout-confirm-dialog');
+    const cancelLogout = document.getElementById('cancel-logout');
+
+    document.querySelectorAll('.logout-confirm-trigger').forEach((trigger) => {
+        trigger.addEventListener('click', (event) => {
+            event.preventDefault();
+            logoutDialog.showModal();
+        });
+    });
+
+    cancelLogout.addEventListener('click', () => logoutDialog.close());
+    logoutDialog.addEventListener('click', (event) => {
+        if (event.target === logoutDialog) {
+            logoutDialog.close();
+        }
+    });
+</script>
+<script
+    data-turno-id="{{ session.get('turno_id') or '' }}"
+    data-platillo-id="{{ session.get('platillo_id') or '' }}"
+    data-turno-version="{{ session.get('turno_version', 0) }}"
+    data-status-url="{{ url_for('estado_turno_compartido') }}">
+    const sharedTurnSyncScript = document.currentScript;
+    const parseNullableId = (value) => value ? Number(value) : null;
+    const sharedTurnSnapshot = {
+        turnoId: parseNullableId(sharedTurnSyncScript.dataset.turnoId),
+        platilloId: parseNullableId(sharedTurnSyncScript.dataset.platilloId),
+        version: Number(sharedTurnSyncScript.dataset.turnoVersion),
+    };
+
+    async function checkSharedTurnState() {
+        if (document.visibilityState !== 'visible') {
+            return;
+        }
+
+        try {
+            const response = await fetch(sharedTurnSyncScript.dataset.statusUrl, { cache: 'no-store' });
+            if (!response.ok) {
+                throw new Error(`Turn sync failed with status ${response.status}`);
+            }
+            const estado = await response.json();
+            if (
+                estado.turno_id !== sharedTurnSnapshot.turnoId
+                || estado.platillo_id !== sharedTurnSnapshot.platilloId
+                || estado.version !== sharedTurnSnapshot.version
+            ) {
+                if (!document.querySelector('.modal:not([hidden]), dialog[open]')) {
+                    window.location.reload();
+                }
+            }
+        } catch (error) {
+            console.error('No se pudo sincronizar el turno compartido.', error);
+        }
+    }
+
+    window.setInterval(checkSharedTurnState, 10000);
+</script>

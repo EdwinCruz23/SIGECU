@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>SIGECU - Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body>
+    <div class="layout-container">
+        <aside class="sidebar">
+            <div>
+                {% include '_sidebar_brand.html' %}
+                <div class="sidebar-user">
+                    👤 {{ session.get('usuario_nombre', 'Usuario') }}<br>
+                    <small><b>Rol:</b> {{ session.get('usuario_rol', 'Admin') }}</small>
+                </div>
+                <ul class="sidebar-menu">
+                    <li class="active"><a href="{{ url_for('dashboard') }}">Dashboard</a></li>
+                    {% if turno_activo %}
+                    <li><a href="{{ url_for('alumnos') }}">Alumnos</a></li>
+                    <li><a href="{{ url_for('platillos') }}">Platillos</a></li>
+                    <li><a href="{{ url_for('turnos') }}">Turnos</a></li>
+                    {% if es_admin %}
+                    <li><a href="{{ url_for('configuracion') }}">Usuarios</a></li>
+                    {% endif %}
+                    {% endif %}
+                    <li><a href="{{ url_for('reportes') }}">Reportes</a></li>
+                </ul>
+            </div>
+            <div class="logout-link">
+                <a class="logout-confirm-trigger" href="{{ url_for('logout') }}" aria-haspopup="dialog">🚪 Cerrar sesión</a>
+                {% include '_logout_confirmation.html' %}
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <header class="dashboard-heading">
+                <p class="dashboard-eyebrow">SISTEMA DE CONTROL DE COMEDOR</p>
+                <h1>Panel del comedor</h1>
+                <p>Completa los pasos iniciales para comenzar. El usuario responsable se asigna automáticamente a tu sesión.</p>
+                <span class="role-badge {{ 'role-admin' if es_admin else 'role-user' }}">
+                    {{ 'Administrador' if es_admin else 'Usuario' }}
+                </span>
+            </header>
+
+            {% include '_close_turn_button.html' %}
+
+            {% if turno_activo and estadisticas_turno %}
+            <section class="dashboard-counters" aria-label="Resumen del turno actual">
+                <article class="dashboard-counter counter-students">
+                    <span class="counter-icon" aria-hidden="true">🎓</span>
+                    <div>
+                        <p class="counter-label">Alumnos ingresados</p>
+                        <p class="counter-value">{{ estadisticas_turno.alumnos_ingresados }}</p>
+                        <p class="counter-detail">Atenciones registradas en este turno</p>
+                    </div>
+                </article>
+                <article class="dashboard-counter counter-dishes">
+                    <span class="counter-icon" aria-hidden="true">🍽</span>
+                    <div>
+                        <p class="counter-label">Platillos disponibles</p>
+                        <p class="counter-value">{{ estadisticas_turno.platillos_restantes }}</p>
+                        <p class="counter-detail">
+                            De {{ estadisticas_turno.platos_preparados }} preparados ·
+                            {{ estadisticas_turno.platillos_consumidos }} consumidos
+                        </p>
+                    </div>
+                </article>
+            </section>
+            {% endif %}
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+              {% if messages %}
+                <div class="flash-messages" role="status">
+                  {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">{{ message }}</div>
+                  {% endfor %}
+                </div>
+              {% endif %}
+            {% endwith %}
+            <div class="alert alert-info" role="status">
+                Turno actual: <strong>{{ session.get('turno_nombre', 'No hay un turno activo') }}</strong>
+            </div>
+
+            {% if not turno_activo %}
+            <section class="registration-section" aria-labelledby="titulo-primer-turno">
+                <div class="section-heading">
+                    <div>
+                        <p class="dashboard-eyebrow">PRIMER PASO</p>
+                        <h2 id="titulo-primer-turno">Registra el turno para continuar</h2>
+                    </div>
+                </div>
+                <p class="modal-description">El primer usuario inicia el turno; después, todos los usuarios que inicien sesión compartirán ese turno y sus registros.</p>
+                <form action="{{ url_for('agregar_turno') }}" method="POST" class="registration-form">
+                    <label class="form-field">
+                        <span>Turno</span>
+                        <select name="turno" required>
+                            <option value="" selected disabled>Selecciona una opción</option>
+                            <option value="Matutino">Matutino</option>
+                            <option value="Vespertino">Vespertino</option>
+                        </select>
+                    </label>
+                    <button type="submit" class="btn-submit">Guardar turno y continuar</button>
+                </form>
+            </section>
+            {% elif not platillo_activo %}
+            <section class="registration-section" aria-labelledby="titulo-primer-platillo">
+                <div class="section-heading">
+                    <div>
+                        <p class="dashboard-eyebrow">SEGUNDO PASO</p>
+                        <h2 id="titulo-primer-platillo">Registra un platillo para continuar</h2>
+                    </div>
+                </div>
+                <p class="modal-description">El turno {{ turno_nombre }} está registrado. Ahora agrega un platillo para habilitar las demás acciones.</p>
+                <form action="{{ url_for('agregar_platillo') }}" method="POST" class="registration-form">
+                    <div class="form-grid">
+                        <label class="form-field">
+                            <span>Nombre del platillo</span>
+                            <input type="text" name="nombre_platillo" maxlength="35" required>
+                        </label>
+                        <label class="form-field">
+                            <span>Platos preparados</span>
+                            <input type="number" name="platos_preparados" min="0" step="1" required>
+                        </label>
+                        <label class="form-field form-field-wide">
+                            <span>Descripción</span>
+                            <textarea name="descripcion" maxlength="75" rows="3" required></textarea>
+                        </label>
+                    </div>
+                    <button type="submit" class="btn-submit">Guardar platillo y continuar</button>
+                </form>
+            </section>
+            {% else %}
+            <nav class="dashboard-actions" aria-label="Acciones de registro">
+                <button class="dashboard-action action-student" type="button" data-modal-open="modal-alumno" aria-haspopup="dialog">
+                    <span class="action-icon" aria-hidden="true">+</span>
+                    <span><strong>Agregar alumno</strong><small>Registrar sus datos escolares y domicilio</small></span>
+                </button>
+                {% if es_admin %}
+                <button class="dashboard-action action-user" type="button" data-modal-open="modal-usuario" aria-haspopup="dialog">
+                    <span class="action-icon" aria-hidden="true">+</span>
+                    <span><strong>Agregar usuario</strong><small>Opción exclusiva de administración</small></span>
+                </button>
+                {% endif %}
+            </nav>
+
+            <section class="modal" id="modal-alumno" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-alumno" hidden>
+                <div class="modal-backdrop" data-modal-close></div>
+                <div class="modal-panel">
+                    <div class="section-heading">
+                        <div>
+                            <p class="dashboard-eyebrow">REGISTRO</p>
+                            <h2 id="titulo-modal-alumno">Datos del alumno</h2>
+                        </div>
+                        <button class="modal-close" type="button" data-modal-close aria-label="Cerrar ventana">&times;</button>
+                    </div>
+                    <p class="modal-description">Todos los campos son obligatorios.</p>
+                    <form action="{{ url_for('agregar_alumno') }}" method="POST" class="registration-form">
+                        <div class="form-grid">
+                            <label class="form-field">
+                                <span>Matrícula</span>
+                                <input type="number" name="matricula" min="1" step="1" required>
+                            </label>
+                            <label class="form-field">
+                                <span>Nombre</span>
+                                <input type="text" name="nombre" maxlength="20" required>
+                            </label>
+                            <label class="form-field">
+                                <span>Apellido paterno</span>
+                                <input type="text" name="apellido_paterno" maxlength="20" required>
+                            </label>
+                            <label class="form-field">
+                                <span>Apellido materno</span>
+                                <input type="text" name="apellido_materno" maxlength="20" required>
+                            </label>
+                            <label class="form-field">
+                                <span>Sexo</span>
+                                <select name="sexo" required>
+                                    <option value="" selected disabled>Selecciona una opción</option>
+                                    <option value="MUJER">MUJER</option>
+                                    <option value="HOMBRE">HOMBRE</option>
+                                </select>
+                            </label>
+                            <label class="form-field">
+                                <span>Colonia</span>
+                                <input type="text" name="colonia" maxlength="30" required>
+                            </label>
+                            <label class="form-field">
+                                <span>Alcaldía</span>
+                                <input type="text" name="alcaldia" maxlength="30" required>
+                            </label>
+                            <label class="form-field">
+                                <span>Número de platillos</span>
+                                <input type="number" name="numero_platillos" min="0" step="1" value="0" required>
+                            </label>
+                        </div>
+                        <div class="modal-actions">
+                            <button type="button" class="btn-cancel" data-modal-close>Cancelar</button>
+                            <button type="submit" class="btn-submit">Guardar alumno</button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+
+            {% if es_admin %}
+            <section class="modal" id="modal-usuario" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-usuario" hidden>
+                <div class="modal-backdrop" data-modal-close></div>
+                <div class="modal-panel">
+                    <div class="section-heading">
+                        <div>
+                            <p class="dashboard-eyebrow">ADMINISTRACIÓN</p>
+                            <h2 id="titulo-modal-usuario">Agregar usuario</h2>
+                        </div>
+                        <button class="modal-close" type="button" data-modal-close aria-label="Cerrar ventana">&times;</button>
+                    </div>
+                    <p class="modal-description">Crea una cuenta y asigna su nivel de acceso.</p>
+                    <form action="{{ url_for('agregar_usuario') }}" method="POST" class="registration-form">
+                        <div class="form-grid">
+                            <label class="form-field">
+                                <span>Nombre</span>
+                                <input type="text" name="nombre" required autocomplete="given-name">
+                            </label>
+                            <label class="form-field">
+                                <span>Apellido paterno</span>
+                                <input type="text" name="apellido_paterno" required autocomplete="family-name">
+                            </label>
+                            <label class="form-field">
+                                <span>Apellido materno</span>
+                                <input type="text" name="apellido_materno" required>
+                            </label>
+                            <label class="form-field">
+                                <span>Correo electrónico</span>
+                                <input type="email" name="correo" required autocomplete="email">
+                            </label>
+                            <label class="form-field">
+                                <span>Contraseña</span>
+                                <input type="password" name="password" minlength="8" required autocomplete="new-password">
+                            </label>
+                            <label class="form-field">
+                                <span>Rol</span>
+                                <select name="rol" required>
+                                    <option value="usuario" selected>Usuario</option>
+                                    <option value="admin">Administrador</option>
+                                </select>
+                            </label>
+                        </div>
+                        <div class="modal-actions">
+                            <button type="button" class="btn-cancel" data-modal-close>Cancelar</button>
+                            <button type="submit" class="btn-submit">Guardar usuario</button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+            {% endif %}
+            {% endif %}
+        </main>
+    </div>
+    <script>
+        const modalTriggers = document.querySelectorAll('[data-modal-open]');
+        let lastModalTrigger = null;
+
+        function closeModal(modal) {
+            modal.hidden = true;
+            document.body.classList.remove('modal-open');
+            if (lastModalTrigger) {
+                lastModalTrigger.focus();
+            }
+        }
+
+        modalTriggers.forEach((trigger) => {
+            trigger.addEventListener('click', () => {
+                const modal = document.getElementById(trigger.dataset.modalOpen);
+                if (!modal) {
+                    return;
+                }
+                lastModalTrigger = trigger;
+                modal.hidden = false;
+                document.body.classList.add('modal-open');
+                modal.querySelector('input, select, textarea, button').focus();
+            });
+        });
+
+        document.querySelectorAll('.modal').forEach((modal) => {
+            modal.querySelectorAll('[data-modal-close]').forEach((button) => {
+                button.addEventListener('click', () => closeModal(modal));
+            });
+        });
+
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape') {
+                document.querySelectorAll('.modal:not([hidden])').forEach(closeModal);
+            }
+        });
+    </script>
+</body>
+</html>

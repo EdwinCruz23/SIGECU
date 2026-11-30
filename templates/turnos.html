@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>SIGECU - Turnos</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body>
+    <div class="layout-container">
+        <div class="sidebar">
+            <div>
+                {% include '_sidebar_brand.html' %}
+                <div class="sidebar-user">
+                    👤 {{ session.get('usuario_nombre', 'Usuario') }}<br>
+                    <small><b>Rol:</b> {{ session.get('usuario_rol', 'Admin') }}</small></div>
+                <ul class="sidebar-menu">
+                    <li><a href="{{ url_for('dashboard') }}">Dashboard</a></li>
+                    <li><a href="{{ url_for('alumnos') }}">Alumnos</a></li>
+                    <li><a href="{{ url_for('platillos') }}">Platillos</a></li>
+                    <li class="active"><a href="{{ url_for('turnos') }}">Turnos</a></li>
+                    {% if session.get('usuario_rol', '').strip().lower() in ['admin', 'administrador'] %}
+                    <li><a href="{{ url_for('configuracion') }}">Usuarios</a></li>
+                    {% endif %}
+                    <li><a href="{{ url_for('reportes') }}">Reportes</a></li>
+                </ul>
+            </div>
+            <div class="logout-link">
+                <a class="logout-confirm-trigger" href="{{ url_for('logout') }}" aria-haspopup="dialog">🚪 Cerrar sesión</a>
+                {% include '_logout_confirmation.html' %}
+            </div>
+        </div>
+
+        <div class="main-content">
+            <h1 class="titulo-seccion">SISTEMA DE CONTROL DE COMEDOR (SIGECU)</h1>
+            <h3>REGISTRO DE TURNOS</h3>
+            {% include '_close_turn_button.html' %}
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+              {% if messages %}
+                <div class="flash-messages" role="status">
+                  {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">{{ message }}</div>
+                  {% endfor %}
+                </div>
+              {% endif %}
+            {% endwith %}
+
+            <div class="alert alert-info" role="status">
+                Turno actual: <strong>{{ session.get('turno_nombre', 'No hay un turno activo') }}</strong>
+            </div>
+
+            <div class="tabla-container">
+                <table class="tabla-custom">
+                    <thead>
+                        <tr>
+                            <th>ID TURNO</th>
+                            <th>TURNO</th>
+                            <th>FECHA / HORA</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for t in turnos %}
+                        <tr>
+                            <td>{{ t.id_turno }}</td>
+                            <td>{{ t.turno }}</td>
+                            <td>{{ t.fecha.strftime('%Y-%m-%d %H:%M') if t.fecha else 'N/A' }}</td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="3" style="text-align: center;">No hay turnos registrados.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

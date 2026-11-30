@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>SIGECU - Reportes</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body>
+    <div class="layout-container">
+        <div class="sidebar">
+            <div>
+                {% include '_sidebar_brand.html' %}
+                <div class="sidebar-user">
+                    👤 {{ session.get('usuario_nombre', 'Usuario') }}<br>
+                    <small><b>Rol:</b> {{ session.get('usuario_rol', 'Admin') }}</small></div>
+                <ul class="sidebar-menu">
+                    <li><a href="{{ url_for('dashboard') }}">Dashboard</a></li>
+                    <li><a href="{{ url_for('alumnos') }}">Alumnos</a></li>
+                    <li><a href="{{ url_for('platillos') }}">Platillos</a></li>
+                    <li><a href="{{ url_for('turnos') }}">Turnos</a></li>
+                    {% if session.get('usuario_rol', '').strip().lower() in ['admin', 'administrador'] %}
+                    <li><a href="{{ url_for('configuracion') }}">Usuarios</a></li>
+                    {% endif %}
+                    <li class="active"><a href="{{ url_for('reportes') }}">Reportes</a></li>
+                </ul>
+            </div>
+            <div class="logout-link">
+                <a class="logout-confirm-trigger" href="{{ url_for('logout') }}" aria-haspopup="dialog">🚪 Cerrar sesión</a>
+                {% include '_logout_confirmation.html' %}
+            </div>
+        </div>
+
+        <div class="main-content">
+            <h1 class="titulo-seccion">SISTEMA DE CONTROL DE COMEDOR (SIGECU)</h1>
+            <h3>HISTORIAL DETALLADO DE CONSUMO (REPORTES)</h3>
+            {% include '_close_turn_button.html' %}
+
+            <div class="alert alert-info" role="status">
+                Turno actual: <strong>{{ session.get('turno_nombre', 'No hay un turno activo') }}</strong>
+            </div>
+
+            <form action="{{ url_for('reportes') }}" method="GET" class="report-filter">
+                <div class="report-filter-field">
+                    <label for="filtro-fecha">Filtrar por fecha</label>
+                    <input id="filtro-fecha" name="fecha" type="date" value="{{ fecha_filtro }}">
+                </div>
+                <div class="report-filter-field">
+                    <label for="filtro-turno">Turno</label>
+                    <select id="filtro-turno" name="turno">
+                        <option value="" {% if not turno_filtro %}selected{% endif %}>Ambos turnos</option>
+                        <option value="matutino" {% if turno_filtro == 'matutino' %}selected{% endif %}>Matutino</option>
+                        <option value="vespertino" {% if turno_filtro == 'vespertino' %}selected{% endif %}>Vespertino</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn-submit">Filtrar</button>
+                <div class="report-filter-actions">
+                    <button
+                        type="submit"
+                        class="btn-export-pdf"
+                        formaction="{{ url_for('exportar_reportes_pdf') }}"
+                        formmethod="GET"
+                        aria-label="Descargar reportes filtrados en PDF"
+                        title="Exportar los reportes filtrados a PDF"
+                    >
+                        <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+                            <path d="M8 3.5h11l6 6v18H8z" />
+                            <path d="M19 3.5v6h6M11 13h8m-8 3h6m-1 1v4m-2-2 2 2 2-2" />
+                            <rect class="pdf-icon-badge" x="5" y="21" width="22" height="7" rx="2" />
+                            <text class="pdf-icon-label" x="16" y="26.2" text-anchor="middle">PDF</text>
+                        </svg>
+                        <span>PDF</span>
+                    </button>
+                </div>
+            </form>
+
+            <div class="tabla-container">
+                <table class="tabla-custom">
+                    <thead>
+                        <tr>
+                            <th>FECHA</th>
+                            <th>MATRÍCULA</th>
+                            <th>NOMBRE</th>
+                            <th>NOMBRE DEL PLATILLO</th>
+                            <th>TURNO</th>
+                            <th>OPERADOR</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for r in reportes %}
+                        <tr>
+                            <td>{{ r.fecha.strftime('%Y-%m-%d %H:%M:%S') if r.fecha else 'N/A' }}</td>
+                            <td>{{ r.matricula }}</td>
+                            <td>{{ r.alumno_nombre or 'N/A' }}</td>
+                            <td>{{ r.platillo_nombre or 'N/A' }}</td>
+                            <td>{{ r.turno_nombre or 'N/A' }}</td>
+                            <td>{{ r.operador_nombre or 'N/A' }}</td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="6" style="text-align: center;">No hay reportes de asistencia registrados.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

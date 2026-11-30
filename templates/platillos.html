@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>SIGECU - Platillos</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body>
+    <div class="layout-container">
+        <div class="sidebar">
+            <div>
+                {% include '_sidebar_brand.html' %}
+                <div class="sidebar-user">
+                    👤 {{ session.get('usuario_nombre', 'Usuario') }}<br>
+                    <small><b>Rol:</b> {{ session.get('usuario_rol', 'Admin') }}</small></div>
+                <ul class="sidebar-menu">
+                    <li><a href="{{ url_for('dashboard') }}">Dashboard</a></li>
+                    <li><a href="{{ url_for('alumnos') }}">Alumnos</a></li>
+                    <li class="active"><a href="{{ url_for('platillos') }}">Platillos</a></li>
+                    <li><a href="{{ url_for('turnos') }}">Turnos</a></li>
+                    {% if session.get('usuario_rol', '').strip().lower() in ['admin', 'administrador'] %}
+                    <li><a href="{{ url_for('configuracion') }}">Usuarios</a></li>
+                    {% endif %}
+                    <li><a href="{{ url_for('reportes') }}">Reportes</a></li>
+                </ul>
+            </div>
+            <div class="logout-link">
+                <a class="logout-confirm-trigger" href="{{ url_for('logout') }}" aria-haspopup="dialog">🚪 Cerrar sesión</a>
+                {% include '_logout_confirmation.html' %}
+            </div>
+        </div>
+
+        <div class="main-content">
+            <h1 class="titulo-seccion">SISTEMA DE CONTROL DE COMEDOR (SIGECU)</h1>
+            <h3>CATÁLOGO DE PLATILLOS</h3>
+            {% include '_close_turn_button.html' %}
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+              {% if messages %}
+                <div class="flash-messages" role="status">
+                  {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">{{ message }}</div>
+                  {% endfor %}
+                </div>
+              {% endif %}
+            {% endwith %}
+
+            <div class="alert alert-info" role="status">
+                Turno actual: <strong>{{ session.get('turno_nombre', 'No hay un turno activo') }}</strong>
+            </div>
+            
+            <div class="tabla-container">
+                <table class="tabla-custom">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>NOMBRE PLATILLO</th>
+                            <th>DESCRIPCIÓN</th>
+                            <th>PREPARADOS</th>
+                            <th>FECHA REGISTRO</th>
+                            <th>ACCIONES</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for p in platillos %}
+                        <tr>
+                            <td>{{ p.id_platillos }}</td>
+                            <td>{{ p.nombre_platillo }}</td>
+                            <td>{{ p.descripcion }}</td>
+                            <td>{{ p.platos_preparados }}</td>
+                            <td>{{ p.fecha.strftime('%Y-%m-%d %H:%M') if p.fecha else 'N/A' }}</td>
+                            <td>
+                                {% if p.puede_editar %}
+                                <button
+                                    class="btn-table-edit"
+                                    type="button"
+                                    data-modal-open="modal-editar-platillo"
+                                    data-edit-url="{{ url_for('editar_platillo', id_platillo=p.id_platillos) }}"
+                                    data-nombre="{{ p.nombre_platillo }}"
+                                    data-descripcion="{{ p.descripcion }}"
+                                    data-platos-preparados="{{ p.platos_preparados }}"
+                                    aria-label="Editar {{ p.nombre_platillo }}"
+                                    aria-haspopup="dialog"
+                                    title="Editar platillo">
+                                    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M12 20h9"></path>
+                                        <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"></path>
+                                    </svg>
+                                </button>
+                                {% else %}
+                                —
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="6" style="text-align: center;">No hay platillos en existencia.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <section class="modal" id="modal-editar-platillo" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-platillo" hidden>
+                <div class="modal-backdrop" data-modal-close></div>
+                <div class="modal-panel">
+                    <div class="section-heading">
+                        <div>
+                            <p class="dashboard-eyebrow">CATÁLOGO</p>
+                            <h2 id="titulo-modal-platillo">Editar platillo</h2>
+                        </div>
+                        <button class="modal-close" type="button" data-modal-close aria-label="Cerrar ventana">&times;</button>
+                    </div>
+                    <p class="modal-description">Actualiza el nombre, la descripción y la cantidad preparada.</p>
+                    <form id="form-editar-platillo" method="POST" class="registration-form">
+                        <label class="form-field">
+                            <span>Nombre del platillo</span>
+                            <input type="text" name="nombre_platillo" maxlength="35" required>
+                        </label>
+                        <label class="form-field">
+                            <span>Descripción</span>
+                            <textarea name="descripcion" maxlength="75" rows="3" required></textarea>
+                        </label>
+                        <label class="form-field">
+                            <span>Platos preparados</span>
+                            <input type="number" name="platos_preparados" min="0" max="2147483647" step="1" required>
+                        </label>
+                        <div class="modal-actions">
+                            <button type="button" class="btn-cancel" data-modal-close>Cancelar</button>
+                            <button type="submit" class="btn-submit">Guardar cambios</button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+        </div>
+    </div>
+    <script>
+        const modal = document.getElementById('modal-editar-platillo');
+        const editForm = document.getElementById('form-editar-platillo');
+        const editTriggers = document.querySelectorAll('[data-modal-open]');
+        let lastModalTrigger = null;
+
+        function closeModal() {
+            modal.hidden = true;
+            document.body.classList.remove('modal-open');
+            if (lastModalTrigger) {
+                lastModalTrigger.focus();
+            }
+        }
+
+        editTriggers.forEach((trigger) => {
+            trigger.addEventListener('click', () => {
+                lastModalTrigger = trigger;
+                editForm.action = trigger.dataset.editUrl;
+                editForm.elements.nombre_platillo.value = trigger.dataset.nombre;
+                editForm.elements.descripcion.value = trigger.dataset.descripcion;
+                editForm.elements.platos_preparados.value = trigger.dataset.platosPreparados;
+                modal.hidden = false;
+                document.body.classList.add('modal-open');
+                editForm.elements.nombre_platillo.focus();
+            });
+        });
+
+        modal.querySelectorAll('[data-modal-close]').forEach((button) => {
+            button.addEventListener('click', closeModal);
+        });
+
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape' && !modal.hidden) {
+                closeModal();
+            }
+        });
+    </script>
+</body>
+</html>

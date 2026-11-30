@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>SIGECU - Alumnos</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body>
+    <div class="layout-container">
+        <div class="sidebar">
+            <div>
+                {% include '_sidebar_brand.html' %}
+                <div class="sidebar-user">
+                    👤 {{ session.get('usuario_nombre', 'Usuario') }}<br>
+                    <small><b>Rol:</b> {{ session.get('usuario_rol', 'Admin') }}</small></div>
+                <ul class="sidebar-menu">
+                    <li><a href="{{ url_for('dashboard') }}">Dashboard</a></li>
+                    <li class="active"><a href="{{ url_for('alumnos') }}">Alumnos</a></li>
+                    <li><a href="{{ url_for('platillos') }}">Platillos</a></li>
+                    <li><a href="{{ url_for('turnos') }}">Turnos</a></li>
+                    {% if session.get('usuario_rol', '').strip().lower() in ['admin', 'administrador'] %}
+                    <li><a href="{{ url_for('configuracion') }}">Usuarios</a></li>
+                    {% endif %}
+                    <li><a href="{{ url_for('reportes') }}">Reportes</a></li>
+                </ul>
+            </div>
+            <div class="logout-link">
+                <a class="logout-confirm-trigger" href="{{ url_for('logout') }}" aria-haspopup="dialog">🚪 Cerrar sesión</a>
+                {% include '_logout_confirmation.html' %}
+            </div>
+        </div>
+
+        <div class="main-content">
+            <h1 class="titulo-seccion">SISTEMA DE CONTROL DE COMEDOR (SIGECU)</h1>
+            <h3>LISTADO DE ALUMNOS REGISTRADOS</h3>
+            {% include '_close_turn_button.html' %}
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+              {% if messages %}
+                <div class="flash-messages" role="status">
+                  {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">{{ message }}</div>
+                  {% endfor %}
+                </div>
+              {% endif %}
+            {% endwith %}
+
+            <div class="alert alert-info" role="status">
+                Turno actual: <strong>{{ session.get('turno_nombre', 'No hay un turno activo') }}</strong>
+            </div>
+            
+            <div class="tabla-container">
+                <table class="tabla-custom">
+                    <thead>
+                        <tr>
+                            <th>MATRÍCULA</th>
+                            <th>NOMBRE</th>
+                            <th>APELLIDOS</th>
+                            <th>SEXO</th>
+                            <th>COLONIA</th>
+                            <th>ALCALDÍA</th>
+                            <th>NUM. PLATILLOS</th>
+                            <th>ACCIONES</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for a in alumnos %}
+                        <tr>
+                            <td>{{ a.matricula }}</td>
+                            <td>{{ a.nombre }}</td>
+                            <td>{{ a.apellido_paterno }} {{ a.apellido_materno or '' }}</td>
+                            <td>{{ a.sexo or 'N/A' }}</td>
+                            <td>{{ a.colonia or 'N/A' }}</td>
+                            <td>{{ a.alcaldia or 'N/A' }}</td>
+                            <td>{{ a.numero_platillos }}</td>
+                            <td class="user-actions">
+                                {% if a.puede_editar %}
+                                <button
+                                    class="btn-table-edit"
+                                    type="button"
+                                    data-modal-open="modal-editar-alumno"
+                                    data-edit-url="{{ url_for('editar_alumno', matricula=a.matricula) }}"
+                                    data-nombre="{{ a.nombre }}"
+                                    data-apellido-paterno="{{ a.apellido_paterno }}"
+                                    data-apellido-materno="{{ a.apellido_materno or '' }}"
+                                    data-sexo="{{ a.sexo }}"
+                                    data-colonia="{{ a.colonia }}"
+                                    data-alcaldia="{{ a.alcaldia }}"
+                                    data-numero-platillos="{{ a.numero_platillos }}"
+                                    aria-label="Editar alumno {{ a.matricula }}"
+                                    aria-haspopup="dialog"
+                                    title="Editar alumno">
+                                    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M12 20h9"></path>
+                                        <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"></path>
+                                    </svg>
+                                </button>
+                                <button
+                                    class="btn-table-delete"
+                                    type="button"
+                                    data-delete-open
+                                    data-delete-url="{{ url_for('eliminar_alumno', matricula=a.matricula) }}"
+                                    data-delete-title="¿Marcar a {{ a.nombre }} como eliminado?"
+                                    data-delete-description="Sus reportes históricos se conservarán."
+                                    data-delete-label="Sí, marcar como eliminado"
+                                    aria-label="Eliminar alumno {{ a.matricula }}"
+                                    aria-haspopup="dialog"
+                                    title="Eliminar alumno">
+                                    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M3 6h18"></path>
+                                        <path d="M8 6V4h8v2"></path>
+                                        <path d="m19 6-1 14H6L5 6"></path>
+                                        <path d="M10 11v5m4-5v5"></path>
+                                    </svg>
+                                </button>
+                                {% else %}
+                                <span title="Este alumno no pertenece al turno abierto actual">—</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="8" style="text-align: center;">No hay alumnos registrados.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <section class="modal" id="modal-editar-alumno" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-alumno" hidden>
+                <div class="modal-backdrop" data-modal-close></div>
+                <div class="modal-panel">
+                    <div class="section-heading">
+                        <div>
+                            <p class="dashboard-eyebrow">ALUMNOS</p>
+                            <h2 id="titulo-modal-alumno">Editar alumno</h2>
+                        </div>
+                        <button class="modal-close" type="button" data-modal-close aria-label="Cerrar ventana">&times;</button>
+                    </div>
+                    <p class="modal-description">La matrícula no se puede cambiar porque identifica los reportes del alumno.</p>
+                    <form id="form-editar-alumno" method="POST" class="registration-form">
+                        <label class="form-field">
+                            <span>Nombre</span>
+                            <input type="text" name="nombre" maxlength="20" required>
+                        </label>
+                        <label class="form-field">
+                            <span>Apellido paterno</span>
+                            <input type="text" name="apellido_paterno" maxlength="20" required>
+                        </label>
+                        <label class="form-field">
+                            <span>Apellido materno</span>
+                            <input type="text" name="apellido_materno" maxlength="20" required>
+                        </label>
+                        <label class="form-field">
+                            <span>Sexo</span>
+                            <select name="sexo" required>
+                                <option value="MUJER">Mujer</option>
+                                <option value="HOMBRE">Hombre</option>
+                            </select>
+                        </label>
+                        <label class="form-field">
+                            <span>Colonia</span>
+                            <input type="text" name="colonia" maxlength="30" required>
+                        </label>
+                        <label class="form-field">
+                            <span>Alcaldía</span>
+                            <input type="text" name="alcaldia" maxlength="30" required>
+                        </label>
+                        <label class="form-field">
+                            <span>Número de platillos</span>
+                            <input type="number" name="numero_platillos" min="0" max="2147483647" step="1" required>
+                        </label>
+                        <div class="modal-actions">
+                            <button type="button" class="btn-cancel" data-modal-close>Cancelar</button>
+                            <button type="submit" class="btn-submit">Guardar cambios</button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+
+            <dialog class="confirmation-dialog" id="confirm-delete-dialog" aria-labelledby="confirm-delete-title" aria-describedby="confirm-delete-description">
+                <div class="confirmation-dialog-content">
+                    <span class="confirmation-dialog-icon" aria-hidden="true">!</span>
+                    <p class="dashboard-eyebrow">CONFIRMACIÓN</p>
+                    <h2 id="confirm-delete-title"></h2>
+                    <p id="confirm-delete-description"></p>
+                    <div class="confirmation-dialog-actions">
+                        <button class="btn-cancel" type="button" id="cancel-delete" autofocus>Cancelar</button>
+                        <form id="confirm-delete-form" method="POST">
+                            <button class="btn-confirm-danger" type="submit" id="confirm-delete-submit"></button>
+                        </form>
+                    </div>
+                </div>
+            </dialog>
+        </div>
+    </div>
+    <script>
+        const modal = document.getElementById('modal-editar-alumno');
+        const editForm = document.getElementById('form-editar-alumno');
+        const editTriggers = document.querySelectorAll('[data-modal-open]');
+        const deleteDialog = document.getElementById('confirm-delete-dialog');
+        const deleteForm = document.getElementById('confirm-delete-form');
+        const deleteTitle = document.getElementById('confirm-delete-title');
+        const deleteDescription = document.getElementById('confirm-delete-description');
+        const deleteSubmit = document.getElementById('confirm-delete-submit');
+        let lastModalTrigger = null;
+
+        function closeModal() {
+            modal.hidden = true;
+            document.body.classList.remove('modal-open');
+            if (lastModalTrigger) {
+                lastModalTrigger.focus();
+            }
+        }
+
+        editTriggers.forEach((trigger) => {
+            trigger.addEventListener('click', () => {
+                lastModalTrigger = trigger;
+                editForm.action = trigger.dataset.editUrl;
+                editForm.elements.nombre.value = trigger.dataset.nombre;
+                editForm.elements.apellido_paterno.value = trigger.dataset.apellidoPaterno;
+                editForm.elements.apellido_materno.value = trigger.dataset.apellidoMaterno;
+                editForm.elements.sexo.value = trigger.dataset.sexo;
+                editForm.elements.colonia.value = trigger.dataset.colonia;
+                editForm.elements.alcaldia.value = trigger.dataset.alcaldia;
+                editForm.elements.numero_platillos.value = trigger.dataset.numeroPlatillos;
+                modal.hidden = false;
+                document.body.classList.add('modal-open');
+                editForm.elements.nombre.focus();
+            });
+        });
+
+        modal.querySelectorAll('[data-modal-close]').forEach((button) => {
+            button.addEventListener('click', closeModal);
+        });
+
+        document.querySelectorAll('[data-delete-open]').forEach((trigger) => {
+            trigger.addEventListener('click', () => {
+                deleteForm.action = trigger.dataset.deleteUrl;
+                deleteTitle.textContent = trigger.dataset.deleteTitle;
+                deleteDescription.textContent = trigger.dataset.deleteDescription;
+                deleteSubmit.textContent = trigger.dataset.deleteLabel;
+                deleteDialog.showModal();
+            });
+        });
+
+        document.getElementById('cancel-delete').addEventListener('click', () => deleteDialog.close());
+        deleteDialog.addEventListener('click', (event) => {
+            if (event.target === deleteDialog) {
+                deleteDialog.close();
+            }
+        });
+
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape' && !modal.hidden) {
+                closeModal();
+            }
+        });
+    </script>
+</body>
+</html>
